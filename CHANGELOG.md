@@ -9,6 +9,10 @@
   rest of that turn back at once.
 - A GitHub Actions workflow can publish an existing release ZIP to Nexus Mods after a reviewer
   approves it.
+- Pushing a `vX.Y.Z` tag drafts a GitHub Release from that version's English changelog section.
+  A version before 1.0.0 is a prerelease titled `Turn-Based Party AI X.Y.Z (Early preview)`. The
+  mod ZIP is built on a machine with the game and attached by hand. Publishing the draft starts
+  the Nexus workflow.
 
 ## 0.0.1 - 2026-11-21
 

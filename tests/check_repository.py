@@ -30,12 +30,16 @@ REQUIRED: tuple[str, ...] = (
 	"LICENSE-EXCEPTION.md",
 	NEXUS_DESCRIPTION,
 	"docs/nexus-publishing.md",
+	"docs/releasing.md",
 	INFO,
 	PROJECT,
 	".github/workflows/ci.yml",
 	".github/workflows/nexus-publish.yml",
+	".github/workflows/release-draft.yml",
 	"scripts/prepare_nexus_release.py",
 	"scripts/test_nexus_release.py",
+	"scripts/draft_release.py",
+	"scripts/test_draft_release.py",
 )
 POINTERS: dict[str, str] = {
 	"AGENTS.md": "CLAUDE.md",

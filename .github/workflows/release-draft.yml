@@ -1,0 +1,85 @@
+# Creates a draft GitHub Release for a pushed vX.Y.Z tag. It never publishes.
+# The mod ZIP needs the game's assemblies and Mod Menu, which GitHub-hosted
+# runners do not have, so this job does not build or attach a ZIP.
+name: Draft release from version tag
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  draft:
+    name: Check the tag and create a draft release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Require the tagged commit on the default branch
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" "origin/$DEFAULT_BRANCH"; then
+            echo "::error::Tag $GITHUB_REF_NAME is not on $DEFAULT_BRANCH. Merge first, then tag."
+            exit 1
+          fi
+
+      - name: Check versions and write the English release notes
+        id: notes
+        run: |
+          mkdir -p artifacts
+          python3 scripts/draft_release.py --tag "$GITHUB_REF_NAME" \
+            --source-root "$GITHUB_WORKSPACE" \
+            --notes-file artifacts/release-notes.md --github-output "$GITHUB_OUTPUT"
+
+      - name: Create the draft unless a release already exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: ${{ steps.notes.outputs.title }}
+          PRERELEASE: ${{ steps.notes.outputs.prerelease }}
+          VERSION: ${{ steps.notes.outputs.version }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "Release $GITHUB_REF_NAME already exists; leaving it unchanged." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          args=(
+            release create "$GITHUB_REF_NAME"
+            --repo "$GITHUB_REPOSITORY"
+            --draft
+            --verify-tag
+            --title "$TITLE"
+            --notes-file artifacts/release-notes.md
+          )
+          case "$PRERELEASE" in
+            true) args+=(--prerelease) ;;
+            false) ;;
+            *)
+              echo "::error::prerelease output must be true or false."
+              exit 1
+              ;;
+          esac
+          gh "${args[@]}"
+          {
+            echo "## Draft created: $TITLE"
+            echo
+            echo "No ZIP is attached. Build \`TurnBasedPartyAI-$VERSION.zip\` locally and upload it to this draft."
+            echo
+            echo "Review the title, prerelease flag, notes and ZIP, then publish the draft."
+            echo "Publishing starts the Nexus workflow, which still waits for environment approval."
+          } >> "$GITHUB_STEP_SUMMARY"

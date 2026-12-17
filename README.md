@@ -263,19 +263,35 @@ Offline results do not replace a check in the game.
 
 ### Repository checks (CI)
 
-GitHub Actions runs the repository checks and the offline Nexus preparation tests (plus `ruff` and
-`ty` on `tests/` and `scripts/`), which need only Python and Git:
+GitHub Actions runs the repository checks, the offline Nexus preparation tests and the draft
+release tests (plus `ruff` and `ty` on `tests/` and `scripts/`), which need only Python and Git:
 
 ```powershell
 python tests/check_repository.py
 python -m unittest discover -s tests -p 'test_*.py'
 python scripts/test_nexus_release.py
+python scripts/test_draft_release.py
 ```
 
 They check that no game files or build output are tracked, that `Info.json`, the project,
 `CHANGELOG.md`, `README.md` and `docs/nexus-description.bbcode` agree on metadata and version, that
 the entry method exists, and that relative Markdown links resolve to tracked files. Building the mod
 and the offline tests need the game's assemblies, so they run on a machine with the game installed.
+
+### Draft a GitHub release
+
+Pushing a tag `vX.Y.Z` whose commit is on the default branch runs
+[Draft release from version tag](.github/workflows/release-draft.yml). The tag must match
+`Info.json`, the project `<Version>`, `docs/nexus-description.bbcode` and a
+`## X.Y.Z - YYYY-MM-DD` section in `CHANGELOG.md`. The draft notes are that English section. A
+version before 1.0.0 is a prerelease titled `Turn-Based Party AI X.Y.Z (Early preview)`; `1.0.0`
+and later are not prereleases. A release that already exists for the tag is left as it is. The
+workflow never publishes the draft.
+
+The ZIP is not built in GitHub Actions. The project compiles against the game's assemblies and Mod
+Menu, which the runners do not have. Build `artifacts/packages/TurnBasedPartyAI-<version>.zip`
+locally, upload it to the draft, review it, and publish. Publishing starts the Nexus workflow.
+[Draft a GitHub release](docs/releasing.md) has the commands.
 
 ### Publish to Nexus Mods
 
