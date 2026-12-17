@@ -4,13 +4,13 @@
 workflow. It downloads a published GitHub Release asset, checks it against that
 release tag's source files, and uploads those exact bytes to Nexus Mods after
 environment approval. It does not build the mod. The mod DLL cannot be rebuilt
-here (that needs the game's assemblies), so the check compares what the source
-can prove and refuses everything else.
+here. The draft workflow builds the ZIP. This check compares that ZIP with the
+tagged source and refuses everything else.
 
 The release has to be published before this workflow can see it. Pushing the
-version tag creates the draft and stops there.
+version tag builds the ZIP and creates the draft.
 [Draft a GitHub release](releasing.md) is how that draft, its notes and the
-local ZIP upload work. A person publishes the draft. This workflow then runs
+attached ZIP are produced. A person publishes the draft. This workflow then runs
 and still waits for `nexus-publish` approval.
 
 It starts in two ways:

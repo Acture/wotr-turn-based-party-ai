@@ -1,6 +1,6 @@
 # Creates a draft GitHub Release for a pushed vX.Y.Z tag. It never publishes.
-# The mod ZIP needs the game's assemblies and Mod Menu, which GitHub-hosted
-# runners do not have, so this job does not build or attach a ZIP.
+# It builds the mod ZIP from the private reference assemblies and attaches that
+# ZIP when it creates the draft. An existing release for the tag is left unchanged.
 name: Draft release from version tag
 
 on:
@@ -21,9 +21,9 @@ concurrency:
 
 jobs:
   draft:
-    name: Check the tag and create a draft release
+    name: Check the tag, build the ZIP and create a draft release
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -47,6 +47,37 @@ jobs:
             --source-root "$GITHUB_WORKSPACE" \
             --notes-file artifacts/release-notes.md --github-output "$GITHUB_OUTPUT"
 
+      - name: Check out the private reference assemblies
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: Acture/wotr-reference-assemblies
+          ref: wotr-2.7.0
+          path: wotr-reference-assemblies
+          ssh-key: ${{ secrets.WOTR_REFS_DEPLOY_KEY }}
+          persist-credentials: false
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '8.0.x'
+          cache: false
+
+      - name: Build the mod package
+        run: |
+          dotnet build src/TurnBasedPartyAI/TurnBasedPartyAI.csproj \
+            -c Release \
+            -p:WrathInstallDir="$GITHUB_WORKSPACE/wotr-reference-assemblies" \
+            --verbosity minimal
+
+      - name: Check the package name and contents
+        env:
+          VERSION: ${{ steps.notes.outputs.version }}
+        run: |
+          python3 scripts/prepare_nexus_release.py check-package \
+            --tag "v${VERSION}" \
+            --source-root "$GITHUB_WORKSPACE" \
+            --package "$GITHUB_WORKSPACE/artifacts/packages/TurnBasedPartyAI-${VERSION}.zip"
+
       - name: Create the draft unless a release already exists
         env:
           GH_TOKEN: ${{ github.token }}
@@ -58,8 +89,10 @@ jobs:
             echo "Release $GITHUB_REF_NAME already exists; leaving it unchanged." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
+          package="$GITHUB_WORKSPACE/artifacts/packages/TurnBasedPartyAI-${VERSION}.zip"
           args=(
             release create "$GITHUB_REF_NAME"
+            "$package"
             --repo "$GITHUB_REPOSITORY"
             --draft
             --verify-tag
@@ -78,7 +111,7 @@ jobs:
           {
             echo "## Draft created: $TITLE"
             echo
-            echo "No ZIP is attached. Build \`TurnBasedPartyAI-$VERSION.zip\` locally and upload it to this draft."
+            echo "Attached \`TurnBasedPartyAI-${VERSION}.zip\`."
             echo
             echo "Review the title, prerelease flag, notes and ZIP, then publish the draft."
             echo "Publishing starts the Nexus workflow, which still waits for environment approval."

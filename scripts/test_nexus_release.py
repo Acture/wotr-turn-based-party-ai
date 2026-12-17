@@ -401,6 +401,34 @@ class NexusReleaseTests(unittest.TestCase):
 		self.assertIn("changelog<<", outputs.read_text(encoding="utf-8"))
 		self.assertEqual((self.output / self.package.name).read_bytes(), self.package.read_bytes())
 
+	def test_check_package_cli_gates_the_zip_without_a_published_release(self) -> None:
+		command: list[str] = [
+			sys.executable,
+			str(ROOT / "scripts/prepare_nexus_release.py"),
+			"check-package",
+			"--tag",
+			self.tag,
+			"--source-root",
+			str(self.source),
+			"--package",
+			str(self.package),
+		]
+		accepted: subprocess.CompletedProcess[str] = subprocess.run(
+			command, capture_output=True, text=True, check=False
+		)
+		self.assertEqual(accepted.returncode, 0, accepted.stderr)
+		self.assertIn(f"Checked {self.package.name} for {self.version}.", accepted.stdout)
+		mismatched: list[str] = command.copy()
+		mismatched[command.index("--tag") + 1] = "v9.9.9"
+		rejected: subprocess.CompletedProcess[str] = subprocess.run(
+			mismatched, capture_output=True, text=True, check=False
+		)
+		self.assertNotEqual(rejected.returncode, 0)
+		self.assertEqual(rejected.stdout, "")
+		self.assertIn("Nexus preparation failed:", rejected.stderr)
+		self.assertIn("does not match", rejected.stderr)
+		self.assertNotIn("Traceback", rejected.stderr)
+
 
 if __name__ == "__main__":
 	unittest.main()

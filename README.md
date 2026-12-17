@@ -275,8 +275,11 @@ python scripts/test_draft_release.py
 
 They check that no game files or build output are tracked, that `Info.json`, the project,
 `CHANGELOG.md`, `README.md` and `docs/nexus-description.bbcode` agree on metadata and version, that
-the entry method exists, and that relative Markdown links resolve to tracked files. Building the mod
-and the offline tests need the game's assemblies, so they run on a machine with the game installed.
+the entry method exists, and that relative Markdown links resolve to tracked files. On a push, and
+on a pull request from this repository, CI also builds the mod against stripped reference assemblies
+from the private repository `Acture/wotr-reference-assemblies` at tag `wotr-2.7.0`, using the
+`WOTR_REFS_DEPLOY_KEY` secret. A fork pull request skips that build. The offline tests still need
+the game's runtime, so they stay on a machine with the game installed.
 
 ### Draft a GitHub release
 
@@ -285,13 +288,12 @@ Pushing a tag `vX.Y.Z` whose commit is on the default branch runs
 `Info.json`, the project `<Version>`, `docs/nexus-description.bbcode` and a
 `## X.Y.Z - YYYY-MM-DD` section in `CHANGELOG.md`. The draft notes are that English section. A
 version before 1.0.0 is a prerelease titled `Turn-Based Party AI X.Y.Z (Early preview)`; `1.0.0`
-and later are not prereleases. A release that already exists for the tag is left as it is. The
-workflow never publishes the draft.
-
-The ZIP is not built in GitHub Actions. The project compiles against the game's assemblies and Mod
-Menu, which the runners do not have. Build `artifacts/packages/TurnBasedPartyAI-<version>.zip`
-locally, upload it to the draft, review it, and publish. Publishing starts the Nexus workflow.
-[Draft a GitHub release](docs/releasing.md) has the commands.
+and later are not prereleases. The workflow builds `TurnBasedPartyAI-<version>.zip` from the private
+reference assemblies, checks the ZIP, and attaches it when it creates the draft. A release that
+already exists for the tag is left as it is, and nothing is uploaded onto it. The workflow never
+publishes the draft. Publishing the draft starts the Nexus workflow.
+[Draft a GitHub release](docs/releasing.md) has the reference-assembly tag, the secret name and how
+to move the pin when the game version changes.
 
 ### Publish to Nexus Mods
 

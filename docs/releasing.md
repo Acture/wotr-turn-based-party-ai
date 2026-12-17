@@ -2,13 +2,14 @@
 
 `.github/workflows/release-draft.yml` (**Draft release from version tag**) runs
 when a tag `vX.Y.Z` is pushed. The tag is three numeric components with no
-suffix. The workflow checks the tagged commit and the version sources, then
-creates a **draft** GitHub Release. A person publishes that draft. Publishing
-is what starts [the Nexus workflow](nexus-publishing.md), which still waits
-for approval.
+suffix. The workflow checks the tagged commit and the version sources, builds
+the mod ZIP, then creates a **draft** GitHub Release with that ZIP attached.
+A person publishes that draft. Publishing is what starts
+[the Nexus workflow](nexus-publishing.md), which still waits for approval.
 
-The workflow does not build the mod or attach a ZIP. It leaves a release that
-already exists for the tag unchanged, including a draft you have edited.
+The workflow leaves a release that already exists for the tag unchanged,
+including a draft you have edited. It does not upload a new ZIP onto that
+release, and it never publishes.
 
 ## Checks
 
@@ -43,35 +44,70 @@ A version `1.0.0` or later is not a prerelease. Its title is
 
 The workflow sets the title and the flag only when it creates the draft.
 
-## Build the ZIP locally and attach it
+## Reference assemblies
 
-`dotnet build` compiles `TurnBasedPartyAI.csproj` against the game's
-`Wrath_Data/Managed` assemblies (`Assembly-CSharp.dll` and the other game
-libraries) and against Mod Menu (`ModMenu.dll`). Those files are not in this
-repository. `EnsureWrathInstallDir` fails the build when the game path is
-missing, and `EnsureModMenu` fails it when `ModMenu.dll` is missing. CI runs
-only the Python checks for that reason: a GitHub-hosted runner cannot produce
-`TurnBasedPartyAI-X.Y.Z.zip`. The draft is created with notes and no asset.
+The runners do not have the game. Both this workflow and the **Build the mod**
+job in `.github/workflows/ci.yml` compile against stripped reference assemblies
+in the private repository `Acture/wotr-reference-assemblies`. That repository
+stays private. It must not be made public or redistributed. It exists only so
+this repository's Actions can compile the mod.
 
-On a machine with the game and Mod Menu, check out the tagged commit and build:
+The workflows check out tag `wotr-2.7.0` with
+`ssh-key: ${{ secrets.WOTR_REFS_DEPLOY_KEY }}` and `persist-credentials: false`.
+`WOTR_REFS_DEPLOY_KEY` is a read-only deploy key for that private repository.
+Store the private key PEM as the secret, and push tag `wotr-2.7.0` to that
+repository, before the build jobs can pass. The checkout root is passed as
+`-p:WrathInstallDir=...`. It has the same relative layout as a game install:
+`Wrath_Data/Managed/Assembly-CSharp.dll`, every `Owlcat*.dll` and `Unity*.dll`
+the project globs, `Wrath_Data/Managed/UnityModManager/UnityModManager.dll`,
+`Wrath_Data/Managed/UnityModManager/0Harmony.dll`, and
+`Mods/ModMenu/ModMenu.dll`. Filename case matters. The files are reference
+assemblies, not the original game DLLs.
 
-```powershell
-dotnet build src/TurnBasedPartyAI/TurnBasedPartyAI.csproj
+Nothing in either workflow uploads the workspace or that checkout as an
+artifact or cache, and the build uses `--verbosity minimal`.
+
+CI runs the build on `push` and on a pull request from this repository. A fork
+pull request skips **Build the mod** because fork runs do not receive secrets.
+The job fails the workflow when the build or the package check fails. The
+offline tests still need the game runtime, so CI does not run them. A local
+build with the game installed is unchanged: `GamePath.props` or
+`-p:WrathInstallDir=` pointing at the install.
+
+## Build the ZIP and attach it
+
+After the version checks, the tag workflow runs:
+
+```bash
+dotnet build src/TurnBasedPartyAI/TurnBasedPartyAI.csproj -c Release \
+  -p:WrathInstallDir="$GITHUB_WORKSPACE/wotr-reference-assemblies" \
+  --verbosity minimal
 ```
 
-The `PackageMod` target writes `artifacts/packages/TurnBasedPartyAI-X.Y.Z.zip`.
-The ZIP contains `TurnBasedPartyAI/TurnBasedPartyAI.dll` and
-`TurnBasedPartyAI/Info.json`. Upload that file to the draft:
+`PackageMod` writes `artifacts/packages/TurnBasedPartyAI-X.Y.Z.zip`. Before the
+draft is created, `scripts/prepare_nexus_release.py check-package` applies the
+same ZIP rules as [the Nexus workflow](nexus-publishing.md): the archive
+contains exactly `TurnBasedPartyAI/TurnBasedPartyAI.dll` and
+`TurnBasedPartyAI/Info.json`, and `Info.json` `Version` matches the tag. The
+new draft is created with that file attached. Review the title, the prerelease
+flag, the notes and the ZIP, then publish the draft.
+[Publish a release to Nexus Mods](nexus-publishing.md) downloads that published
+asset and checks it again before asking for `nexus-publish` approval. Reject
+that deployment to keep the release on GitHub only.
 
-```powershell
-gh release upload vX.Y.Z artifacts/packages/TurnBasedPartyAI-X.Y.Z.zip
-```
+## A new game version
 
-Review the title, the prerelease flag, the notes and the ZIP, then publish the
-draft. [Publish a release to Nexus Mods](nexus-publishing.md) downloads that
-published asset and checks it with `scripts/prepare_nexus_release.py` before
-asking for `nexus-publish` approval. Reject that deployment to keep the release
-on GitHub only.
+1. On a machine that has the new game install, write stripped reference
+   assemblies for the DLLs listed above into `Acture/wotr-reference-assemblies`,
+   with the same relative paths and filename case. If stripping a DLL fails,
+   leave that file out. Do not commit the original.
+2. Tag that commit `wotr-<game version>` (the current tag is `wotr-2.7.0`).
+3. Change `ref:` in `.github/workflows/release-draft.yml` and
+   `.github/workflows/ci.yml` to the new tag.
+4. Build this mod with `-p:WrathInstallDir=` set to that tree before relying on
+   the new tag.
+
+## Preview the notes
 
 Preview the draft text locally. This prints the title, the prerelease flag and
 the notes, and does not call GitHub:

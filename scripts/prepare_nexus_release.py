@@ -376,6 +376,10 @@ def _command_parsers(parser: argparse.ArgumentParser) -> None:
 		if command == "upload-inputs":
 			options.add_argument("--directory", type=Path, required=True)
 			options.add_argument("--sha256", required=True)
+	check_package_command = commands.add_parser("check-package")
+	check_package_command.add_argument("--tag", required=True)
+	check_package_command.add_argument("--source-root", type=Path, required=True)
+	check_package_command.add_argument("--package", type=Path, required=True)
 	commands.add_parser("check-environment")
 
 
@@ -387,6 +391,11 @@ def main(argv: list[str] | None = None) -> int:
 		if args.command == "check-environment":
 			require_reviewers(parse_json(sys.stdin.read()))
 			print("Nexus environment has required reviewers.")
+			return 0
+		if args.command == "check-package":
+			version: str = version_from_tag(args.tag)
+			check_package(args.package, args.source_root.resolve(), version)
+			print(f"Checked {args.package.name} for {version}.")
 			return 0
 		if args.command == "upload-inputs":
 			result: dict[str, object] = upload_inputs(

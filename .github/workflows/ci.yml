@@ -13,8 +13,8 @@ concurrency:
 
 jobs:
   repository:
-    # Building the mod and the offline tests need the game's assemblies, which are never
-    # uploaded; they run locally (see README). This job needs only Python and Git.
+    # Offline tests need the game runtime and stay off CI. This job needs only Python and Git.
+    # The build job compiles the mod against the private reference assemblies.
     name: Repository checks
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -43,3 +43,43 @@ jobs:
           uvx ruff==0.16.10 format --check --config .ruff.toml tests scripts
       - name: Typecheck the repository checks
         run: uvx ty==0.0.82 check tests scripts
+
+  build:
+    name: Build the mod
+    # Fork pull requests have no secrets, so they cannot fetch the private references.
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Check out the private reference assemblies
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: Acture/wotr-reference-assemblies
+          ref: wotr-2.7.0
+          path: wotr-reference-assemblies
+          ssh-key: ${{ secrets.WOTR_REFS_DEPLOY_KEY }}
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '8.0.x'
+          cache: false
+
+      - name: Build the mod package
+        run: |
+          dotnet build src/TurnBasedPartyAI/TurnBasedPartyAI.csproj \
+            -c Release \
+            -p:WrathInstallDir="$GITHUB_WORKSPACE/wotr-reference-assemblies" \
+            --verbosity minimal
+
+      - name: Check the package name and contents
+        run: |
+          version="$(PYTHONPATH=scripts python3 -c 'import sys; from pathlib import Path; from prepare_nexus_release import mod_project, project_property; version = project_property(mod_project(Path(".")).read_text(encoding="utf-8"), "Version") or sys.exit("Project Version is missing."); print(version)')"
+          python3 scripts/prepare_nexus_release.py check-package \
+            --tag "v${version}" \
+            --source-root "$GITHUB_WORKSPACE" \
+            --package "$GITHUB_WORKSPACE/artifacts/packages/TurnBasedPartyAI-${version}.zip"
