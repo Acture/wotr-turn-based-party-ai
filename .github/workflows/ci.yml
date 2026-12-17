@@ -33,9 +33,11 @@ jobs:
         run: python3 tests/check_repository.py
       - name: Test the repository checks
         run: python3 -m unittest discover -s tests -p 'test_*.py'
+      - name: Check Nexus preparation without publishing
+        run: python3 scripts/test_nexus_release.py
       - name: Lint and format the repository checks
         run: |
-          uvx ruff==0.16.10 check --config .ruff.toml tests
-          uvx ruff==0.16.10 format --check --config .ruff.toml tests
+          uvx ruff==0.16.10 check --config .ruff.toml tests scripts
+          uvx ruff==0.16.10 format --check --config .ruff.toml tests scripts
       - name: Typecheck the repository checks
-        run: uvx ty==0.0.82 check tests
+        run: uvx ty==0.0.82 check tests scripts

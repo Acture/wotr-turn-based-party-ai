@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A GitHub Actions workflow can publish an existing release ZIP to Nexus Mods after a reviewer
+  approves it.
+
 ## 0.0.1 - 2026-11-21
 
 - The game's AI plays the turn-based turns of party members whose AI button is on, through the

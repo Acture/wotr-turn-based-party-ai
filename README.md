@@ -243,18 +243,26 @@ Offline results do not replace a check in the game.
 
 ### Repository checks (CI)
 
-GitHub Actions runs only the repository checks (plus `ruff` and `ty` on `tests/`), which need only
-Python and Git:
+GitHub Actions runs the repository checks and the offline Nexus preparation tests (plus `ruff` and
+`ty` on `tests/` and `scripts/`), which need only Python and Git:
 
 ```powershell
 python tests/check_repository.py
 python -m unittest discover -s tests -p 'test_*.py'
+python scripts/test_nexus_release.py
 ```
 
 They check that no game files or build output are tracked, that `Info.json`, the project,
 `CHANGELOG.md`, `README.md` and `docs/nexus-description.bbcode` agree on metadata and version, that
 the entry method exists, and that relative Markdown links resolve to tracked files. Building the mod
 and the offline tests need the game's assemblies, so they run on a machine with the game installed.
+
+### Publish to Nexus Mods
+
+`.github/workflows/nexus-publish.yml` checks a published `TurnBasedPartyAI-<version>.zip` against
+the tagged source and, after a reviewer approves, uploads those bytes to Nexus Mods. It does not
+build the mod. Setup, the preview run, and what to do when an upload fails are in
+[Publish a release to Nexus Mods](docs/nexus-publishing.md).
 
 ## License
 
