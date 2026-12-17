@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Select characters in the game, then choose **AI on** or **AI off** in Unity Mod Manager's window
+  or on the Mod Menu page. That sets those characters' own AI buttons and leaves everyone else
+  unchanged. The game saves the buttons. Kind modes and a character's own mode still replace the
+  button. AI on takes effect from the next turn. AI off during an AI-played turn still hands the
+  rest of that turn back at once.
 - A GitHub Actions workflow can publish an existing release ZIP to Nexus Mods after a reviewer
   approves it.
 

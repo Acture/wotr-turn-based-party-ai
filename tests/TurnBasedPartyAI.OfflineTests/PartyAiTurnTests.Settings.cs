@@ -43,6 +43,7 @@ namespace TurnBasedPartyAI.OfflineTests
         public void SetKindMode(string unitKind, string turnMode) => Call("SetKindMode", Enum.Parse(kind, unitKind), Enum.Parse(mode, turnMode));
         public void SetOverride(UnitEntityData unit, string turnMode) => Call("SetOverride", unit, turnMode == null ? null : Enum.Parse(mode, turnMode));
         public string OverrideOf(UnitEntityData unit) => Call("OverrideOf", unit)?.ToString();
+        public bool AiPlays(UnitEntityData unit) => (bool)Call("AiPlays", unit);
         public string Classify(UnitEntityData unit) => Call("Classify", unit).ToString();
         public void SaveOverrides(string path) => Call("SaveOverrides", path);
         public int LoadOverrides(string path) => (int)Call("LoadOverrides", path);

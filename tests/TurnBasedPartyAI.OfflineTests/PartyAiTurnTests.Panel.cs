@@ -43,6 +43,7 @@ namespace TurnBasedPartyAI.OfflineTests
         private object Mode(string turnMode) => turnMode == null ? null : Enum.Parse(mode, turnMode);
 
         public void SetKindMode(string unitKind, string turnMode) => Call("SetKindMode", Enum.Parse(kind, unitKind), Mode(turnMode));
+        public string SetAiSwitch(IReadOnlyList<UnitEntityData> units, bool enabled) => (string)Call("SetAiSwitch", units, enabled);
         public string Apply(IReadOnlyList<UnitEntityData> units, string turnMode) => (string)Call("Apply", units, Mode(turnMode));
         public string Describe(IReadOnlyList<UnitEntityData> units) => (string)Call("Describe", units);
         public string Remove(string id, string name) => (string)Call("Remove", id, name);
@@ -121,7 +122,7 @@ namespace TurnBasedPartyAI.OfflineTests
         /// The mod's settings are in Unity Mod Manager's window, with or without Mod Menu. The window is drawn with Unity's
         /// IMGUI, which does not run offline: the test checks that the mod gives Unity Mod Manager its panel, and does what
         /// the panel's controls do (a kind's row, the buttons for the selected characters, a character's Remove button and
-        /// Remove all). Each change is saved at once and takes effect in the next turn.
+        /// Remove all). Each change of a mode is saved at once and takes effect in the next turn.
         /// </summary>
         [Fact]
         public void ThePanelsChangesTakeEffectAndAreSavedAtOnce()
@@ -170,6 +171,79 @@ namespace TurnBasedPartyAI.OfflineTests
                 var log = RunUntilBothHadATurn(battle);
                 Assert.True(AiPlayed(log, companion));
                 Assert.False(AiPlayed(log, player));
+            }
+            finally
+            {
+                rules.Reset();
+                settings.Files = modFolderFiles;
+                Directory.Delete(folder, true);
+            }
+        }
+
+        /// <summary>
+        /// AI on and AI off, in Unity Mod Manager's window and on the Mod Menu page, set the AI button of the selected
+        /// characters only. The game saves that button; the mod does not write it into its folder. A character's own mode
+        /// still replaces the button. With the button on and no own mode, the next turn is the game's AI's.
+        /// </summary>
+        [Fact]
+        public void TheSelectedCharactersAiSwitchChangesOnlyThoseCharacters()
+        {
+            game.RequireGame();
+            var rules = new ModRules(game);
+            var settings = new ModSettings(game);
+            var folder = Path.Combine(Path.GetTempPath(), "TurnBasedPartyAI-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            string overridesFile = Path.Combine(folder, "CharacterModes.txt"), kindModesFile = Path.Combine(folder, "KindModes.txt");
+            var modFolderFiles = settings.Files;
+            settings.Files = (overridesFile, kindModesFile);
+            try
+            {
+                using var battle = OfflineBattle.Start(Skirmish(), 1);
+                UnitEntityData player = battle.Unit("p0"), companion = battle.Unit("p1");
+                // The game's turn-based default: both AI buttons off. Real time stays on until a button changes it.
+                Assert.False(player.IsAIEnabled);
+                Assert.False(companion.IsAIEnabled);
+                Assert.True(RealTimeSwitch(player));
+                Assert.False(TurnBasedSwitch(player));
+
+                Assert.NotEmpty(settings.SetAiSwitch(new List<UnitEntityData>(), true));
+                Assert.False(companion.IsAIEnabled);
+                Assert.False(File.Exists(overridesFile));
+
+                var told = settings.SetAiSwitch(new List<UnitEntityData> { companion }, true);
+                Assert.Contains(companion.CharacterName, told);
+                Assert.Contains("AI on", settings.Describe(new List<UnitEntityData> { companion }));
+                Assert.True(companion.IsAIEnabled);
+                Assert.True(RealTimeSwitch(companion));
+                Assert.True(TurnBasedSwitch(companion));
+                Assert.False(player.IsAIEnabled);
+                Assert.True(RealTimeSwitch(player));
+                Assert.False(TurnBasedSwitch(player));
+                Assert.True(rules.AiPlays(companion));
+                Assert.False(rules.AiPlays(player));
+                Assert.Null(rules.OverrideOf(companion));
+                Assert.False(File.Exists(overridesFile));
+
+                // Never the AI still replaces the button, and does not clear it.
+                rules.SetOverride(companion, "NeverAi");
+                Assert.True(companion.IsAIEnabled);
+                Assert.False(rules.AiPlays(companion));
+                rules.SetOverride(companion, null);
+                Assert.True(rules.AiPlays(companion));
+
+                var log = RunUntilBothHadATurn(battle);
+                Assert.True(AiPlayed(log, companion));
+                Assert.False(AiPlayed(log, player));
+
+                told = settings.SetAiSwitch(new List<UnitEntityData> { companion }, false);
+                Assert.Contains(companion.CharacterName, told);
+                Assert.False(companion.IsAIEnabled);
+                Assert.False(RealTimeSwitch(companion));
+                Assert.False(TurnBasedSwitch(companion));
+                Assert.True(RealTimeSwitch(player));
+                Assert.False(TurnBasedSwitch(player));
+                Assert.False(rules.AiPlays(companion));
+                Assert.False(File.Exists(overridesFile));
             }
             finally
             {

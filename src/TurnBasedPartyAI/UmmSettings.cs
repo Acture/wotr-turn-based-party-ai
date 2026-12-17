@@ -6,8 +6,8 @@ namespace TurnBasedPartyAI
 {
     /// <summary>
     /// The mod's settings in Unity Mod Manager's window (Ctrl+F10, the mod's row), with or without Mod Menu: the kinds'
-    /// modes, a mode for the characters selected in the game, and every single character's mode with a button to remove
-    /// it. The values are the same as on the Mod Menu page.
+    /// modes, AI on and AI off for the characters selected in the game, a mode for those characters, and every single
+    /// character's mode with a button to remove it. The values are the same as on the Mod Menu page.
     /// </summary>
     internal static class UmmSettings
     {
@@ -68,12 +68,19 @@ namespace TurnBasedPartyAI
             if (selected.Count == 0)
             {
                 GUILayout.Label(Strings.Text(
-                    "Select characters in the game to give them their own mode. It replaces their kind's mode, in every save of this playthrough.",
-                    "在游戏中选中角色后，可以给它们单独设置模式。它替代角色所属类别的模式，对这一周目的所有存档有效。"), wrapped);
+                    "Select characters in the game. AI on and AI off set their AI buttons. As its kind, Always the AI and Never the AI give them their own mode, which replaces their kind's, in every save of this playthrough.",
+                    "在游戏中选中角色后，可以用“打开 AI”和“关闭 AI”设置它们的 AI 按钮，也可以用“跟随类别”“总是 AI”和“从不 AI”给它们单独设置模式。单独的模式替代角色所属类别的模式，对这一周目的所有存档有效。"), wrapped);
             }
             else
             {
                 GUILayout.Label(Strings.Text("Selected: ", "选中的角色：") + PlayerSettings.Describe(selected), wrapped);
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button(Strings.Text("AI on", "打开 AI"), GUILayout.ExpandWidth(false)))
+                    message = PlayerSettings.SetAiSwitch(selected, true);
+                if (GUILayout.Button(Strings.Text("AI off", "关闭 AI"), GUILayout.ExpandWidth(false)))
+                    message = PlayerSettings.SetAiSwitch(selected, false);
+                GUILayout.EndHorizontal();
+                GUILayout.Label(Strings.Text(PlayerSettings.SwitchHelpEnglish, PlayerSettings.SwitchHelpChinese), wrapped);
                 GUILayout.BeginHorizontal();
                 if (GUILayout.Button(Strings.Text("As its kind", "跟随类别"), GUILayout.ExpandWidth(false)))
                     message = PlayerSettings.Apply(selected, null);

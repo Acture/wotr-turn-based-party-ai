@@ -17,7 +17,12 @@ off wait for you as before.
 
 - **Per-character AI in turn-based combat:** Flip the AI button on the action bar or a party
   portrait to hand a character's turns to the game's AI, and flip it off at any time. The button
-  switches real-time and turn-based AI together.
+  switches real-time and turn-based AI together. Each character has its own button. It is not one
+  switch for the main character and another for everyone else.
+- **AI on / AI off for the characters you select:** In the mod's settings, select one or more
+  characters and choose **AI on** or **AI off**. That sets those characters' AI buttons only. The
+  game saves the buttons. A kind's setting, or that character's own **Always the AI** /
+  **Never the AI**, still replaces the button.
 - **Instant takeover mid-turn:** Switch a character's AI off during its AI-played turn and the rest
   of that turn is handed back to you at once.
 - **Uses the game's own AI:** Each character uses its own built-in AI brain—the same one it uses in
@@ -50,15 +55,17 @@ off wait for you as before.
 3. **Verify in-game:** Launch the game, press **`Ctrl+F10`** to open Unity Mod Manager, and click
    **Turn-Based Party AI**. You should see the **Who plays turn-based turns** controls
    (`"Follow the AI button"`, `"Always the AI"`, `"Never the AI"`) and **Single characters** controls
-   (`"As its kind"`, `"Always the AI"`, `"Never the AI"`). In turn-based combat, switch a
-   companion's AI button on—starting from their next turn, the game's AI plays their turns until you
-   switch it off.
+   (`"AI on"`, `"AI off"`, `"As its kind"`, `"Always the AI"`, `"Never the AI"`). In turn-based
+   combat, switch a companion's AI button on, in the settings or on the action bar or portrait.
+   Starting from their next turn, the game's AI plays their turns until you switch it off.
 
 ## How to Use
 
 In turn-based combat, switch a character's AI on with the AI button on the action bar or its party
-portrait. From that character's next turn, the AI plays its turns until you switch it off again.
-Switching the AI off during its AI-played turn hands the rest of that turn back to you immediately.
+portrait, or select that character and choose **AI on** in the mod's settings. From that character's
+next turn, the AI plays its turns until you switch it off again. Switching the AI off during its
+AI-played turn hands the rest of that turn back to you immediately. Other characters keep their own
+buttons.
 
 By default, nothing changes until you switch a character's AI on in turn-based mode. The game keeps
 two AI switches for each character—one for real time (on by default) and one for turn-based mode
@@ -94,15 +101,24 @@ Each kind can be set to **`Follow the AI button`** (default), **`Always the AI`*
 
 ### Single characters
 
-Select one or more characters in the game, then set them to **`Always the AI`** or **`Never the AI`**
-to override their kind's mode (**`As its kind`** removes the override):
+Select one or more characters in the game.
 
-- **Unity Mod Manager window (`Ctrl+F10`):** Shows the currently selected characters' active modes,
-  lists every character with its own mode, and provides a **`Remove`** button for each (plus
-  **`Remove all`** when more than one is listed).
-- **Mod Menu page (Options → Mods):** Choose a mode in **Selected characters** and click
-  **`Apply`**. Use **`Show`** to view the selected characters' current modes and **`Remove`** to
-  clear every single character's mode.
+**`AI on`** and **`AI off`** set those characters' AI buttons, the same buttons as on the action bar
+and the party portraits, and leave every unselected character unchanged. The game saves each button
+on that character. The mod does not keep a second copy: a file of its own could disagree with the
+portrait button, and a value stored only until you quit would forget a choice the game already
+keeps. These buttons do not change a kind's mode. If a kind is **`Always the AI`** or
+**`Never the AI`**, or the character has its own mode, that mode still decides the turn.
+
+Set the same characters to **`Always the AI`** or **`Never the AI`** to override their kind's mode
+(**`As its kind`** removes the override):
+
+- **Unity Mod Manager window (`Ctrl+F10`):** Shows **AI on** and **AI off** for the selected
+  characters, their active modes, every character with its own mode, and a **`Remove`** button for
+  each (plus **`Remove all`** when more than one is listed).
+- **Mod Menu page (Options → Mods):** **AI on** and **AI off** set the selected characters' AI
+  buttons. Choose a mode in **Selected characters** and click **`Apply`**. Use **`Show`** to view
+  the selected characters' current modes and **`Remove`** to clear every single character's mode.
 
 ### Summons (with ToyBox)
 
@@ -115,11 +131,12 @@ Changes take effect from each character's next turn.
 
 ## Save Safety, Uninstall & Compatibility
 
-- **Your saves stay clean:** The mod keeps none of its own data in your saves; the AI buttons are
-  the game's own switches, which the game saves. Mod settings live in plain text files in the mod's
-  own folder—`KindModes.txt` for kind modes (applies across every save) and `CharacterModes.txt` for
-  single-character overrides (keyed to each character, so it applies across every save of that
-  playthrough).
+- **Your saves stay clean:** The mod keeps none of its own data in your saves. The AI buttons,
+  including **AI on** and **AI off** in the mod's settings, are the game's own switches, which the
+  game saves on each character. Mod settings live in plain text files in the mod's own folder.
+  `KindModes.txt` holds kind modes and applies across every save. `CharacterModes.txt` holds
+  single-character mode overrides, keyed by character, and applies across every save of that
+  playthrough. Neither file stores the AI buttons.
 - **Safe to install or uninstall mid-playthrough:** To uninstall, disable or remove the mod in Unity
   Mod Manager. Your saves do not depend on it, but the AI buttons stay as you last set them: a
   character whose AI you switched off in turn-based mode with the mod has it off in real time too,
@@ -146,9 +163,10 @@ Changes take effect from each character's next turn.
 - **Early preview testing status:** Only lightly tested in the game so far, at the start of the
   first chapter, with a large mod list (Mod Menu, ToyBox and TabletopTweaks among others):
   companions' turns played by the AI and the settings in Unity Mod Manager's window worked without
-  problems. Not yet checked in the game: switching the AI off during an AI-played turn, the Mod Menu
-  page, summons made controllable with ToyBox, pets, a fight that forces turn-based mode, and
-  leaving turn-based mode, loading a save or leaving to the main menu during an AI-played turn.
+  problems. Not yet checked in the game: **AI on** and **AI off** in the settings, switching the AI
+  off during an AI-played turn, the Mod Menu page, summons made controllable with ToyBox, pets, a
+  fight that forces turn-based mode, and leaving turn-based mode, loading a save or leaving to the
+  main menu during an AI-played turn.
   Please report what you find.
 
 ## 中文说明
@@ -163,8 +181,8 @@ Changes take effect from each character's next turn.
   Mods 页添加即可。无需其他前置模组；装了 Mod Menu 时会在游戏“选项 → Mods”里同步显示设置，装了 ToyBox 才需要召唤物设置。
 - **验证与使用**：进游戏按 **`Ctrl+F10`** 打开 UMM 窗口点开本模组即可看到设置（界面随游戏语言自动显示简体中文或英文）。
   默认什么都不变：在回合制下打开某个角色的 AI 按钮后，从它的下一个回合起由 AI 走；在它的回合中关掉 AI，剩下的部分立刻交还给你。
-- **设置规则**：可以按主角、队友、宠物（装了 ToyBox 时还有召唤物）设为“跟随 AI 按钮”“总是 AI”或“从不 AI”，也可以给游戏中选中的角色单独设为“总是 AI”或“从不 AI”（“跟随类别”可取消）。
-  类别设置保存在模组目录的 `KindModes.txt`（对所有存档生效），单角色设置保存在 `CharacterModes.txt`（对该角色所在周目的所有存档生效）。
+- **设置规则**：每个角色有自己的 AI 按钮，不是“主角一档、其余队员一档”。可以按主角、队友、宠物（装了 ToyBox 时还有召唤物）设为“跟随 AI 按钮”“总是 AI”或“从不 AI”，也可以给游戏中选中的角色点“打开 AI”或“关闭 AI”（只改这些角色的 AI 按钮，由游戏保存），或单独设为“总是 AI”或“从不 AI”（“跟随类别”可取消；类别或单独模式仍然优先于按钮）。
+  类别设置保存在模组目录的 `KindModes.txt`（对所有存档生效），单角色的模式保存在 `CharacterModes.txt`（对该角色所在周目的所有存档生效）。AI 按钮不写入这两个文件。
 - **存档安全与中途卸载**：模组自己的数据不写入存档；AI 按钮的开关是游戏自己的，由游戏保存。可随时在 UMM 中禁用或卸载，存档不依赖本模组，但卸载后 AI 按钮保持你最后的设置（装着模组时在回合制里关掉的 AI，即时制里也是关的，需要时手动打开）。所有 AI 按钮都关、设置为默认时，回合制战斗和没装模组时完全一样。若加载时任一 Harmony 补丁失败，模组会自动撤回全部补丁并提示未加载。
 - **注意**：装模组之前在回合制下点开过 AI 按钮的角色，存档里已经是开的，装上后会直接由 AI 走。目前只在游戏里浅浅测了第一章开头（AI 替队友走回合、UMM 设置面板正常），其余情况还没在游戏里测过，欢迎反馈。
 
@@ -221,9 +239,11 @@ The package checks every run (no tests, missing reports or a different runtime f
 its environment reports under `artifacts/bin/TurnBasedPartyAI.OfflineTests/`.
 
 They check that the AI plays the turns it is to play and only those; the AI button switching both
-modes; each kind's mode, single characters' modes, how the mod sorts characters into kinds and that
-the settings offer a mode for summons only with ToyBox; that the mod gives Unity Mod Manager its
-settings panel, what the panel's controls do and that each change is saved at once; the Limited AI
+modes; **AI on** and **AI off** for the selected characters, which change only those characters'
+AI buttons, leave the mod's files untouched, and still give way to a character's own mode; each kind's
+mode, single characters' modes, how the mod sorts characters into kinds and that the settings offer
+a mode for summons only with ToyBox; that the mod gives Unity Mod Manager its settings panel, what
+the panel's controls do and that each change of a mode is saved at once; the Limited AI
 option; switching the AI off during an AI-played turn and on during a player's turn; combat ending
 during an AI-played turn, as when a cutscene ends it or a save is loaded; a fight that forces
 turn-based mode; and that with every button off a seeded battle runs exactly as it does with the

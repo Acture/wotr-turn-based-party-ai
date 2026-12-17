@@ -8,10 +8,11 @@ using UnityModManagerNet;
 namespace TurnBasedPartyAI
 {
     /// <summary>
-    /// The mod's page in Mod Menu (Options, Mods): a mode for each kind of unit (summons only with ToyBox), and a mode for
-    /// the characters selected in the game. Every reference to Mod Menu's types is in this class, which runs only when
-    /// Mod Menu has loaded. The values are the mod's own (<see cref="PlayerSettings"/>), kept in its folder and shared
-    /// with its Unity Mod Manager panel; the page shows the kinds' modes and passes changes on.
+    /// The mod's page in Mod Menu (Options, Mods): a mode for each kind of unit (summons only with ToyBox), AI on and AI
+    /// off for the characters selected in the game, and a mode for those characters. Every reference to Mod Menu's types
+    /// is in this class, which runs only when Mod Menu has loaded. The modes are the mod's own (<see cref="PlayerSettings"/>),
+    /// kept in its folder and shared with its Unity Mod Manager panel; the page shows the kinds' modes and passes changes
+    /// on. AI on and AI off set the game's own per-character AI switch.
     /// </summary>
     internal static class ModMenuSettings
     {
@@ -54,8 +55,16 @@ namespace TurnBasedPartyAI
                         Strings.Create(Root + ".selected.apply", "Apply", "应用"),
                         ApplyToSelected, characterModes)
                     .WithLongDescription(Strings.Create(Root + ".selected.long",
-                        "Select characters in the game, choose a mode and apply it. It replaces the mode of their kind for these characters, in every save of this playthrough, and takes effect from their next turn. \"As its kind\" removes it. Unity Mod Manager's window lists every single character's mode.",
-                        "先在游戏中选中角色，再选择模式并应用。它替代这些角色所属类别的模式，对这一周目的所有存档有效，从角色的下一个回合起生效。“跟随类别”会取消单独设置。Unity Mod Manager 窗口中列出了所有单个角色的设置。")))
+                        "Select characters in the game, choose a mode and apply it. It replaces the mode of their kind for these characters, in every save of this playthrough, and takes effect from their next turn. \"As its kind\" removes it. Unity Mod Manager's window lists every single character's mode. AI on and AI off, below, set only those characters' AI buttons; the game saves the buttons.",
+                        "先在游戏中选中角色，再选择模式并应用。它替代这些角色所属类别的模式，对这一周目的所有存档有效，从角色的下一个回合起生效。“跟随类别”会取消单独设置。Unity Mod Manager 窗口中列出了所有单个角色的设置。下面的“打开 AI”和“关闭 AI”只改变这些角色自己的 AI 按钮，由游戏保存。")))
+                .AddButton(Button.New(
+                    Strings.Create(Root + ".switch.on.desc", "Turn the selected characters' AI on", "打开选中角色的 AI"),
+                    Strings.Create(Root + ".switch.on", "AI on", "打开 AI"),
+                    () => Tell(PlayerSettings.SetAiSwitch(PlayerSettings.SelectedCharacters(), true))))
+                .AddButton(Button.New(
+                    Strings.Create(Root + ".switch.off.desc", "Turn the selected characters' AI off", "关闭选中角色的 AI"),
+                    Strings.Create(Root + ".switch.off", "AI off", "关闭 AI"),
+                    () => Tell(PlayerSettings.SetAiSwitch(PlayerSettings.SelectedCharacters(), false))))
                 .AddButton(Button.New(
                     Strings.Create(Root + ".show.desc", "Modes of the selected characters", "选中角色的模式"),
                     Strings.Create(Root + ".show", "Show", "查看"),
